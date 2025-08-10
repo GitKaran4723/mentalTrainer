@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Alphabet ↔ Number Trainer</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#111a2b; --ink:#eaf1ff; --muted:#9fb2d9;
+      --accent:#60a5fa; --good:#22c55e; --bad:#ef4444; --card:#0f172a;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,Inter,Ubuntu,Arial,sans-serif;
+      background: radial-gradient(120% 100% at 80% -20%, #1e3a8a55 0%, transparent 55%) , var(--bg);
+      color: var(--ink); display:flex; align-items:center; justify-content:center; padding:16px;
+    }
+    .app{
+      width:100%; max-width:900px; background:linear-gradient(180deg, #0f172a, #0b1220);
+      border:1px solid #1f2b45; border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    header{padding:16px 20px; display:flex; gap:12px; align-items:center; justify-content:space-between; border-bottom:1px solid #1f2b45}
+    header h1{font-size:18px; margin:0; letter-spacing:.2px}
+    .pill{font-size:12px; color:#cfe0ff; background:#0b2555; padding:6px 10px; border-radius:999px; border:1px solid #19407e}
+    main{padding:20px}
+    .row{display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+    .card{background:var(--panel); border:1px solid #1f2b45; border-radius:14px; padding:16px}
+    .config{display:grid; gap:12px}
+    .config .row > *{flex:1 1 200px}
+    label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+    select, .radio-group, button{width:100%}
+    select, .textlike{
+      background:#0b162a; color:var(--ink); border:1px solid #1f2b45; border-radius:10px;
+      padding:10px 12px; font-size:14px;
+    }
+    .radio-group{display:flex; gap:10px}
+    .radio{
+      flex:1; background:#0b162a; border:1px solid #1f2b45; padding:10px 12px; border-radius:10px;
+      display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; justify-content:center;
+      transition:transform .06s ease;
+    }
+    .radio input{accent-color:#60a5fa}
+    .radio:active{transform:scale(.98)}
+    .start{
+      background:linear-gradient(180deg,#1d4ed8,#1e40af); border:none; color:white; padding:12px 16px;
+      border-radius:12px; font-weight:600; cursor:pointer; box-shadow:0 8px 20px rgba(30,64,175,.35);
+    }
+    .start:active{transform:translateY(1px)}
+    .hidden{display:none !important}
+    .hud{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin:10px 0 16px}
+    .badge{font-size:12px; padding:6px 10px; border-radius:999px; background:#0b162a; border:1px solid #1f2b45; color:#cfe0ff}
+    .bigq{
+      display:flex; align-items:center; justify-content:center; text-align:center;
+      font-size: clamp(40px, 6vw, 72px); font-weight:800; letter-spacing:2px;
+      padding:24px 12px; min-height:120px; background:var(--card); border:1px solid #1f2b45; border-radius:14px;
+    }
+    .prompt{margin:6px 2px 0; color:var(--muted); text-align:center; font-size:14px}
+    .grid{
+      margin-top:14px; display:grid; gap:8px;
+      grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    }
+    .key{
+      background:#0b162a; border:1px solid #1f2b45; color:#e7efff; padding:12px 0;
+      border-radius:12px; font-weight:700; font-size:16px; cursor:pointer; transition:transform .06s ease, background .15s;
+      text-align:center; user-select:none;
+    }
+    .key:active{transform:scale(.98)}
+    .key.good{background:#03331b; border-color:#175b37}
+    .key.bad{background:#3a0b0b; border-color:#6b1f1f}
+    .controls{display:flex; gap:10px; margin-top:12px; justify-content:flex-end}
+    .btn{background:#0b162a; color:#cfe0ff; border:1px solid #1f2b45; padding:10px 14px; border-radius:10px; cursor:pointer}
+    .btn.primary{background:#1e3a8a; border-color:#294aab}
+    .flash{margin-top:10px; font-size:14px}
+    .flash.ok{color:var(--good)} .flash.no{color:var(--bad)}
+    .result{display:grid; gap:10px}
+    .table{
+      width:100%; border-collapse:collapse; font-size:14px; border:1px solid #1f2b45; border-radius:12px; overflow:hidden
+    }
+    .table th, .table td{padding:10px 12px; border-bottom:1px solid #112240}
+    .table th{background:#0b162a; color:#cfe0ff; text-align:left}
+    .table tr:last-child td{border-bottom:none}
+    @media (max-width:520px){
+      .radio-group{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <h1>Alphabet ↔ Number Trainer</h1>
+      <div class="pill" id="modePill">Ready</div>
+    </header>
+
+    <main>
+      <!-- CONFIG -->
+      <section id="setup" class="config card">
+        <div class="row">
+          <div>
+            <label>Exercise type</label>
+            <div class="radio-group" role="radiogroup" aria-label="Exercise type">
+              <label class="radio"><input type="radio" name="mode" value="L2N" checked> Letter → Number</label>
+              <label class="radio"><input type="radio" name="mode" value="N2L"> Number → Letter</label>
+            </div>
+          </div>
+          <div>
+            <label>Questions</label>
+            <select id="countSel" aria-label="Number of questions">
+              <option>10</option>
+              <option selected>20</option>
+              <option>30</option>
+              <option>50</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Unpredictability</label>
+            <div class="textlike">Keys are shuffled every question; letter case and prompts vary randomly.</div>
+          </div>
+          <div style="display:flex; align-items:flex-end; justify-content:flex-end; width:100%">
+            <button class="start" id="startBtn">Start ▶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIZ -->
+      <section id="quiz" class="hidden">
+        <div class="hud">
+          <div class="badge" id="qProg">Q 1/20</div>
+          <div class="badge" id="score">Score: 0</div>
+          <div class="badge" id="timeStat">Avg: — s</div>
+        </div>
+
+        <div class="bigq" id="question">A</div>
+        <div class="prompt" id="prompt">What is the number position of this letter?</div>
+
+        <div class="grid" id="keypad"></div>
+
+        <div class="controls">
+          <button class="btn" id="skipBtn" title="Skip question (no penalty)">Skip ↷</button>
+          <button class="btn primary" id="nextBtn" disabled>Next ↦</button>
+        </div>
+        <div class="flash" id="flash"></div>
+      </section>
+
+      <!-- RESULTS -->
+      <section id="result" class="hidden card">
+        <h2 style="margin:0 0 6px 0">Session Summary</h2>
+        <div class="row">
+          <div class="badge" id="summaryScore">Score: 0/0</div>
+          <div class="badge" id="summaryAvg">Average: 0.00 s</div>
+          <div class="badge" id="summaryTotal">Total time: 0.00 s</div>
+        </div>
+        <div class="result" style="margin-top:12px">
+          <table class="table" id="detailTable" aria-label="Per-question details">
+            <thead>
+              <tr><th>#</th><th>Question</th><th>Your Answer</th><th>Correct</th><th>Time (s)</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="controls" style="justify-content:space-between">
+            <button class="btn" id="againBtn">Try Again ⟲</button>
+            <button class="btn primary" id="homeBtn">Home</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ---------- helpers ----------
+    const letters = Array.from({length:26}, (_,i)=>String.fromCharCode(65+i)); // A..Z
+    const rnd = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+    const shuffle = arr => { for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; };
+    const letterFromNumber = n => String.fromCharCode(64 + n);        // 1->A
+    const numberFromLetter = ch => ch.toUpperCase().charCodeAt(0)-64;  // A->1
+    const sampleLetter = ()=> (Math.random()<0.5 ? letters[rnd(0,25)].toLowerCase() : letters[rnd(0,25)]);
+
+    // ---------- state ----------
+    const state = {
+      mode: 'L2N', total: 20, idx: 0, score: 0,
+      per: [], // {q, shown, correct, user, ok, t}
+      t0: 0, answered:false
+    };
+
+    // ---------- DOM ----------
+    const $ = s => document.querySelector(s);
+    const setup = $('#setup'), quiz = $('#quiz'), result = $('#result');
+    const qProg = $('#qProg'), scoreEl=$('#score'), timeStat=$('#timeStat');
+    const question = $('#question'), promptEl = $('#prompt'), keypad = $('#keypad');
+    const nextBtn = $('#nextBtn'), skipBtn = $('#skipBtn'), flash=$('#flash');
+    const startBtn = $('#startBtn'), countSel = $('#countSel'), modePill = $('#modePill');
+    const summaryScore = $('#summaryScore'), summaryAvg = $('#summaryAvg'), summaryTotal = $('#summaryTotal');
+    const detailTbody = $('#detailTable tbody');
+    const againBtn = $('#againBtn'), homeBtn = $('#homeBtn');
+
+    // ---------- setup handlers ----------
+    document.querySelectorAll('input[name="mode"]').forEach(r=>{
+      r.addEventListener('change', e=>{
+        state.mode = e.target.value;
+        modePill.textContent = state.mode==='L2N' ? 'Letter → Number' : 'Number → Letter';
+      });
+    });
+
+    startBtn.addEventListener('click', ()=>{
+      state.total = parseInt(countSel.value,10);
+      startSession();
+    });
+
+    againBtn.addEventListener('click', startSession);
+    homeBtn.addEventListener('click', ()=>{
+      result.classList.add('hidden');
+      setup.classList.remove('hidden');
+      modePill.textContent = 'Ready';
+    });
+
+    skipBtn.addEventListener('click', ()=> {
+      if(state.answered) return; // already answered
+      finishQuestion(null,false,true); // skipped
+    });
+
+    nextBtn.addEventListener('click', ()=> {
+      if(!state.answered) return;
+      nextQuestion();
+    });
+
+    // Keyboard support: choose answer by key; Enter = Next (if answered)
+    window.addEventListener('keydown', (e)=>{
+      if(quiz.classList.contains('hidden')) return;
+
+      if(state.mode==='L2N'){
+        // Expect numbers 1..26. Allow digits & handling 2-digit entry quickly.
+        if(!state.answered){
+          // buffered entry for 2-digit numbers
+          handleNumberTyping(e.key);
+        } else if(e.key==='Enter'){
+          nextQuestion();
+        }
+      } else {
+        // Expect letter
+        const k = e.key;
+        if(!state.answered && /^[a-zA-Z]$/.test(k)){
+          chooseAnswer(k.toUpperCase());
+        } else if(e.key==='Enter' && state.answered){
+          nextQuestion();
+        }
+      }
+    });
+
+    let numBuffer = '';
+    let numBufferTimer = null;
+    function handleNumberTyping(key){
+      if(!/^\d$/.test(key)) return;
+      numBuffer += key;
+      clearTimeout(numBufferTimer);
+      numBufferTimer = setTimeout(()=>{
+        const n = parseInt(numBuffer,10);
+        numBuffer='';
+        if(n>=1 && n<=26){
+          chooseAnswer(String(n));
+        }
+      }, 260); // small window to allow 2-digit entry
+    }
+
+    // ---------- session control ----------
+    function startSession(){
+      // init
+      state.idx=0; state.score=0; state.per=[]; state.answered=false;
+      numBuffer=''; clearTimeout(numBufferTimer);
+      qProg.textContent = `Q 1/${state.total}`;
+      scoreEl.textContent = `Score: 0`;
+      timeStat.textContent = `Avg: — s`;
+      flash.textContent=''; flash.className='flash';
+
+      setup.classList.add('hidden');
+      result.classList.add('hidden');
+      quiz.classList.remove('hidden');
+
+      modePill.textContent = state.mode==='L2N' ? 'Letter → Number' : 'Number → Letter';
+
+      buildQuestion();
+    }
+
+    function buildQuestion(){
+      state.answered=false;
+      nextBtn.disabled = true;
+      flash.textContent=''; flash.className='flash';
+      numBuffer=''; clearTimeout(numBufferTimer);
+
+      const askL2N = state.mode==='L2N';
+      let shown, correct, qText, promptTxt;
+
+      if(askL2N){
+        shown = sampleLetter();
+        correct = String(numberFromLetter(shown));
+        qText = shown;
+        promptTxt = Math.random()<0.5 ? 'Position of this letter?' : 'Choose its number (A=1…Z=26)';
+        buildKeypadNumbers();
+      } else {
+        shown = rnd(1,26);
+        correct = letterFromNumber(shown);
+        qText = String(shown);
+        // random case requirement to keep unpredictable in answers (but we normalize)
+        promptTxt = Math.random()<0.5 ? 'Which letter is this number?' : 'Pick the matching alphabet';
+        buildKeypadLetters();
+      }
+
+      question.textContent = qText;
+      promptEl.textContent = promptTxt;
+      state.current = {shown, correct};
+
+      // timers
+      state.t0 = performance.now();
+
+      // HUD
+      qProg.textContent = `Q ${state.idx+1}/${state.total}`;
+    }
+
+    function buildKeypadLetters(){
+      keypad.innerHTML='';
+      const items = shuffle([...letters]);
+      items.forEach(ch=>{
+        const b = document.createElement('button');
+        b.className='key';
+        b.type='button';
+        b.textContent = Math.random()<0.5 ? ch : ch.toLowerCase(); // visual variety
+        b.addEventListener('click', ()=> chooseAnswer(ch));
+        keypad.appendChild(b);
+      });
+    }
+
+    function buildKeypadNumbers(){
+      keypad.innerHTML='';
+      const items = shuffle(Array.from({length:26}, (_,i)=>String(i+1)));
+      items.forEach(n=>{
+        const b = document.createElement('button');
+        b.className='key';
+        b.type='button';
+        b.textContent = n;
+        b.addEventListener('click', ()=> chooseAnswer(n));
+        keypad.appendChild(b);
+      });
+    }
+
+    function chooseAnswer(val){
+      if(state.answered) return;
+      const correct = state.current.correct.toString().toUpperCase();
+      const user = val.toString().toUpperCase();
+      const ok = user===correct;
+      finishQuestion(user, ok, false);
+      // auto-advance shortly after selection to keep flow
+      setTimeout(()=> nextQuestion(), 220);
+    }
+
+    function finishQuestion(user, ok, skipped){
+      state.answered = true;
+      nextBtn.disabled = false;
+      const t = (performance.now() - state.t0)/1000;
+
+      // Visual feedback on keypad
+      Array.from(keypad.children).forEach(btn=>{
+        const txt = btn.textContent.toString().toUpperCase();
+        if(txt === state.current.correct.toString().toUpperCase()){
+          btn.classList.add('good');
+        } else if(user && txt===user.toString().toUpperCase()){
+          if(!ok) btn.classList.add('bad');
+        }
+        btn.disabled = true;
+      });
+
+      // Score + flash
+      if(!skipped && ok){ state.score++; flash.textContent='Correct ✓'; flash.classList.add('ok'); }
+      else if(skipped){ flash.textContent='Skipped'; flash.classList.remove('ok','no'); }
+      else { flash.textContent=`Wrong ✗ (Ans: ${state.current.correct})`; flash.classList.add('no'); }
+
+      scoreEl.textContent = `Score: ${state.score}`;
+
+      // Save
+      state.per.push({
+        q: state.idx+1,
+        shown: state.current.shown.toString(),
+        user: skipped? '—' : user,
+        correct: state.current.correct.toString(),
+        ok: !!ok,
+        t: t
+      });
+
+      // Update avg
+      const avg = state.per.reduce((s,r)=>s+r.t,0)/state.per.length;
+      timeStat.textContent = `Avg: ${avg.toFixed(2)} s`;
+    }
+
+    function nextQuestion(){
+      if(!state.answered) return;
+      state.idx++;
+      if(state.idx >= state.total){
+        endSession();
+        return;
+      }
+      buildQuestion();
+    }
+
+    function endSession(){
+      quiz.classList.add('hidden');
+      result.classList.remove('hidden');
+      const totalTime = state.per.reduce((s,r)=>s+r.t,0);
+      const avg = totalTime / state.per.length;
+
+      summaryScore.textContent = `Score: ${state.score}/${state.total}`;
+      summaryAvg.textContent = `Average: ${avg.toFixed(2)} s`;
+      summaryTotal.textContent = `Total time: ${totalTime.toFixed(2)} s`;
+
+      // fill table
+      detailTbody.innerHTML='';
+      state.per.forEach(r=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.q}</td>
+          <td>${state.mode==='L2N' ? (r.shown.toUpperCase()) : r.shown}</td>
+          <td>${r.user}</td>
+          <td>${r.correct}</td>
+          <td>${r.t.toFixed(2)}</td>
+        `;
+        detailTbody.appendChild(tr);
+      });
+    }
+  </script>
+</body>
+</html>
